@@ -5199,6 +5199,10 @@ impl StencilApp {
             }
             return;
         }
+        // Before this pass's own keys: a Delete typed after Ctrl+D is meant for the copy.
+        if duplicate && !self.send_mode {
+            self.duplicate_selection();
+        }
         let mut fired_clip = false;
         let mut fired_undo = false;
         let mut fired_redo = false;
@@ -5244,9 +5248,6 @@ impl StencilApp {
         {
             self.delete_selection();
             return;
-        }
-        if duplicate && !self.send_mode {
-            self.duplicate_selection();
         }
         // A number field keeps focus after Enter, and Ctrl+D edits no text, so it still means
         // Duplicate there. As a click on the menu does, end the edit first: a typed size belongs
