@@ -1689,6 +1689,41 @@ fn cmd_z_and_cmd_shift_z_work_after_committing_a_number_field() {
 }
 
 #[test]
+fn cmd_d_duplicates_while_a_number_field_has_focus() {
+    use craft_keymap::{Key, Mods};
+    for commit_first in [true, false] {
+        let mut h = boot_app();
+        h.state_mut().run_command(Command::ShapeAddRect {
+            x: 10.0,
+            y: 10.0,
+            width: 40.0,
+            height: 30.0,
+        });
+        h.state_mut().select_latest_shape();
+        h.run_steps(6);
+        let original = h.state().selected_shapes.clone();
+
+        let field_pos = options_width_field_center(&h);
+        click_at(&mut h, field_pos);
+        press_chord(&mut h, Mods::CMD, Key::A);
+        h.event(egui::Event::Text("80".to_string()));
+        h.run_steps(2);
+        if commit_first {
+            press_chord(&mut h, Mods::NONE, Key::Enter);
+        }
+        assert!(crate::framework::editing_text(&h.ctx));
+
+        press_chord(&mut h, Mods::CMD, Key::D);
+        assert_eq!(h.state().engine.doc.shape_count(), 2);
+        assert_ne!(h.state().selected_shapes, original, "the copy is selected");
+        // The typed size reached the original before it was copied.
+        assert!((selected_width(h.state()) - 80.0).abs() < 1e-3);
+        h.state_mut().set_selection(original);
+        assert!((selected_width(h.state()) - 80.0).abs() < 1e-3);
+    }
+}
+
+#[test]
 fn cmd_z_and_cmd_shift_z_work_with_a_floating_panel_open() {
     use craft_behavior::dock::Action;
     use craft_keymap::{Key, Mods};
